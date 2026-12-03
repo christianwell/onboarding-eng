@@ -693,7 +693,10 @@ function App() {
           activeLesson === 'messages'
           || activeLesson === 'pings'
           || activeLesson === 'dms' && inLessonDM
+          || activeLesson === 'threads' && threadOpen
         )
+        // The layout changes below are for portrait phones only; landscape keeps the original placement.
+        const phonePortrait = window.matchMedia('(max-width: 620px) and (orientation: portrait)').matches
         let top = !introComplete
           ? viewportTop + Math.max(8, (viewportHeight - guideHeight) / 2)
           : guideAtTop
@@ -701,7 +704,7 @@ function App() {
             : viewportTop + Math.max(8, viewportHeight - guideHeight - guideBottomInset)
         // The reply box is the thread target. Sit the card just above it so the
         // original message and replies stay visible instead of sitting under the card.
-        const threadReplyBox = introComplete && !isActiveComplete && activeLesson === 'threads' && threadOpen
+        const threadReplyBox = phonePortrait && introComplete && !isActiveComplete && activeLesson === 'threads' && threadOpen
           ? document.querySelector<HTMLElement>('.thread-composer')
           : null
         if (threadReplyBox) {
@@ -731,8 +734,11 @@ function App() {
           const below = viewportTop + viewportHeight - guideBottomInset - reportActions.getBoundingClientRect().bottom - 12
           // Keep both the privacy choice and Submit reachable, even for a
           // short report whose controls sit near the top of the thread.
-          guide.style.setProperty('--report-guide-height', `${Math.max(0, above, below)}px`)
-          top = below >= above
+          // Portrait phones prefer the space below Submit once it can hold the task, so the
+          // report sentence above the controls stays visible.
+          const placeBelow = phonePortrait ? below >= 160 || below >= above : below >= above
+          guide.style.setProperty('--report-guide-height', `${Math.max(0, phonePortrait ? (placeBelow ? below : above) : Math.max(above, below))}px`)
+          top = placeBelow
             ? viewportTop + viewportHeight - guide.offsetHeight - guideBottomInset
             : viewportTop + 54
         } else {
@@ -756,7 +762,7 @@ function App() {
           const targetBottomLimit = top - 12
           const scrollContainer = target.closest<HTMLElement>('.mobile-home-list, .messages')
           const revealKey = `${activeLesson}:${channel}:${sidebarOpen}`
-          if (!guideAtTop && scrollContainer && lastRevealKey.current !== revealKey) {
+          if (!guideAtTop && scrollContainer && !(phonePortrait && lastRevealKey.current === revealKey)) {
             lastRevealKey.current = revealKey
             const containerRect = scrollContainer.getBoundingClientRect()
             const targetTopLimit = containerRect.top + 12
