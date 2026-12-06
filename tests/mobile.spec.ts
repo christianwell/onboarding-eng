@@ -101,3 +101,16 @@ for (const width of [620, 621, 720, 768, 785, 913]) {
     await expect(page.locator('.completion-modal')).toBeVisible()
   })
 }
+
+test('the thread task stays readable above the reply box on a short portrait phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 400 })
+  await page.goto('/program/stardance/step/threads')
+  await page.getByRole('button', { name: '2 replies View thread', exact: true }).tap()
+
+  const task = page.locator('.coach .task-box')
+  await expect(task).toBeInViewport({ ratio: 1 })
+
+  await page.getByRole('textbox', { name: 'Reply to Nova' }).fill('A portrait reply')
+  await page.getByRole('button', { name: 'Send reply', exact: true }).tap()
+  await expect(page.locator('.completion-modal')).toBeVisible()
+})

@@ -715,7 +715,10 @@ function App() {
           const roomAbove = composerTop - 12 - (messageBottom + 12)
           if (roomAbove < guideHeight) {
             guide.classList.add('coach-constrained')
-            guide.style.setProperty('--target-guide-height', `${Math.max(0, roomAbove)}px`)
+            // Keep the compact task readable even if the message needs to scroll behind the guide.
+            const availableHeight = Math.max(0, composerTop - 12 - (viewportTop + 54))
+            const taskHeight = Math.max(roomAbove, guide.offsetHeight)
+            guide.style.setProperty('--target-guide-height', `${Math.min(availableHeight, taskHeight)}px`)
           }
           top = Math.max(viewportTop + 54, composerTop - guide.offsetHeight - 12)
         }
