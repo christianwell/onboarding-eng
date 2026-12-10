@@ -202,6 +202,25 @@ export interface ProgramConfig {
     faq: { question: string; answer: string }[]
   }
   completion: { auth_url: string; entry_channel: string; return_origins: string[] }
+  /** Custom emoji the channel details use, by name. */
+  emoji?: Record<string, string>
+  /** Channel header details as the real workspace shows them. */
+  channel_details?: Record<string, ChannelDetails>
+}
+
+export interface ChannelTab {
+  view: string
+  title: string
+  /** A custom or standard emoji name drawn in place of the tab's icon. */
+  emoji?: string
+  icon?: 'files' | 'pins' | 'folder' | 'canvas'
+}
+
+export interface ChannelDetails {
+  members?: number
+  topic?: string
+  purpose?: string
+  tabs?: ChannelTab[]
 }
 
 export function getDefaultChannels(config: ProgramConfig) {
@@ -343,6 +362,16 @@ export function validateProgram(value: unknown): ProgramConfig {
     }
     if (config.support.faq.some((item) => !item.question?.trim() || !item.answer?.trim())) {
       throw new Error('Every support FAQ item needs a question and answer')
+    }
+  }
+  if (config.emoji !== undefined && (typeof config.emoji !== 'object' || Object.values(config.emoji).some((url) => typeof url !== 'string' || !isHttpUrl(url)))) {
+    throw new Error('Custom emoji must map names to HTTP or HTTPS URLs')
+  }
+  if (config.channel_details !== undefined) {
+    if (typeof config.channel_details !== 'object' || config.channel_details === null) throw new Error('Channel details must be an object')
+    for (const details of Object.values(config.channel_details)) {
+      if (details.members !== undefined && (!Number.isInteger(details.members) || details.members < 0)) throw new Error('Channel member counts must be whole numbers')
+      if (details.tabs !== undefined && (!Array.isArray(details.tabs) || details.tabs.some((tab) => !tab?.view || !tab.title))) throw new Error('Every channel tab needs a view and a title')
     }
   }
   if (!config.completion?.auth_url || !config.completion.entry_channel) {

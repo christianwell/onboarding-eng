@@ -718,7 +718,12 @@ button { color: inherit; }
   font-size: 13px;
   line-height: 19px;
 }
+.message-tools .reply-bar.target-action { max-width: none; }
+.message-tools .reply-bar { max-width: 600px; }
 .message-tools .reply-bar:hover { border-color: var(--hairline); background: var(--content-bg); }
+.message-tools .reply-bar > .reply-bar-caret { width: 18px; height: 18px; margin-left: auto; color: #868686; opacity: 0; }
+.message-tools .reply-bar:hover > .reply-bar-caret,
+.message-tools .reply-bar:focus-visible > .reply-bar-caret { opacity: 1; }
 .reply-facepile { display: flex; align-items: center; }
 .reply-facepile span {
   width: 24px;
@@ -732,8 +737,11 @@ button { color: inherit; }
   font-weight: 900;
 }
 .message-tools .reply-bar > strong { margin-left: 3px; color: var(--link); font-size: 13px; font-weight: 700; }
-.message-tools .reply-bar > span:last-child { margin-left: 8px; color: var(--fg-muted); font-weight: 400; }
-.message-tools .reply-bar:hover > span:last-child { color: var(--fg); }
+/* unread_thread_indication_in_replybar: nothing after the count at rest;
+   "View thread" appears on hover. Opacity keeps it in the accessible name. */
+.message-tools .reply-bar > span:not(.reply-facepile) { margin-left: 8px; color: var(--fg-muted); font-weight: 400; opacity: 0; }
+.message-tools .reply-bar:hover > span:not(.reply-facepile),
+.message-tools .reply-bar:focus-visible > span:not(.reply-facepile) { opacity: 1; }
 
 .message-hover-actions {
   position: absolute;
@@ -915,34 +923,42 @@ button { color: inherit; }
 
 /* --- Thread panel --------------------------------------------------------- */
 
-.app-shell.thread-open { grid-template-columns: var(--rail-w) var(--sidebar-w) minmax(400px, 1fr) minmax(0, 380px); }
-.app-shell.thread-open .conversation { border-radius: 0; }
-/* With the thread docked, the channel header sheds its topic and huddle control
-   the way Slack does rather than letting the controls overflow. */
-.app-shell.thread-open .channel-header p,
-.app-shell.thread-open .conversation .huddle-button,
-.app-shell.thread-open .conversation .notification-wrap,
-.app-shell.thread-open .conversation .header-actions > button[aria-label='Search in channel'] { display: none; }
+/* Slack's nested secondary view (nested_secondary_view): the thread opens inside
+   the channel, below its header and tabs, which keep the full width. Default
+   width is 40% of the channel (getIdealSecondaryWidth), at least 300px, and the
+   channel keeps 300px. */
+.app-shell.thread-open .conversation { grid-template-columns: minmax(300px, 1fr) clamp(300px, 40%, calc(100% - 300px)); }
+.app-shell.thread-open .conversation > .channel-header,
+.app-shell.thread-open .conversation > .channel-tabs { grid-column: 1 / -1; }
+.app-shell.thread-open .conversation > :not(.channel-header, .channel-tabs, .thread-panel) { grid-column: 1; }
 .thread-panel {
-  grid-column: 4;
-  grid-row: 2;
+  grid-column: 2;
+  grid-row: 3 / -1;
+  position: relative;
+  z-index: 2;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--hairline);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  border-radius: 0 0 var(--radius-md) 0;
   overflow: hidden;
   background: var(--content-bg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .1);
 }
+.direct-conversation .thread-panel { grid-row: 2 / -1; }
+/* p-flexpane_header--smaller: 49px, padding 0 12px 0 16px, "Thread" 15px/22px
+   Black, More actions and Close as 28px buttons 4px apart. */
 .thread-panel header { height: var(--header-h); flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; }
-.thread-panel header div { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
-.thread-panel header strong { flex: 0 0 auto; color: var(--fg-strong); font-size: 18px; font-weight: 900; }
-.thread-panel header span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); font-size: 13px; }
-.thread-panel header button { flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: var(--radius-lg); display: grid; place-items: center; color: inherit; background: none; cursor: pointer; }
-.thread-panel header button:hover { background: var(--content-hover); }
+.thread-panel header > div:first-child { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.thread-panel header strong { flex: 0 0 auto; color: var(--fg-strong); font-size: 15px; font-weight: 900; line-height: 22px; }
+.thread-header-controls { display: flex; align-items: center; gap: 4px; }
+.thread-panel header button { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--fg-soft); background: none; cursor: pointer; }
+.thread-panel header button:hover { color: var(--fg-strong); background: var(--pill-bg); }
 .thread-panel header button svg { width: 18px; height: 18px; }
-.thread-messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* The pane is top-aligned: parent, "N replies", replies, then the reply box
+   right under the last reply. A long thread scrolls with the box pinned. */
+.thread-messages { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .reply-count {
   height: 24px;
   flex: 0 0 auto;
@@ -954,13 +970,14 @@ button { color: inherit; }
   font-weight: 400;
   line-height: 18px;
 }
-.reply-count span { flex: 1; height: 0; margin-left: 12px; border-top: 1px solid var(--hairline); }
-.thread-panel .message { padding: 20px 24px 8px 16px; }
-.thread-panel .message.compact { padding: 8px 24px 8px 16px; }
+.reply-count span { flex: 1; height: 0; margin: 1px 22px 0 12px; border-top: 1px solid var(--hairline); }
+.thread-panel .message { padding: 8px 20px 8px 16px; }
+.thread-panel .message.compact { padding: 8px 20px 8px 16px; }
 .small-avatar { background: #4ca58b; } .small-avatar.orange { background: #e27945; }
 .thread-composer {
   flex: 0 0 auto;
-  margin: auto 16px 16px;
+  /* .p-threads_footer__input_container { margin: 12px 16px 0 } */
+  margin: 12px 16px 16px;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
@@ -993,7 +1010,8 @@ button { color: inherit; }
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-.also-send span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.also-send span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg-muted); }
+.also-send span strong { color: var(--fg); font-weight: 700; }
 
 .support-bot-avatar { color: #3f0e40; background: linear-gradient(145deg, #f8d86d, #ff9a62); }
 .support-bot-reply { border-left: 3px solid #f2b230; margin-left: 18px; padding-left: 10px; }
@@ -1430,7 +1448,8 @@ button { color: inherit; }
   .conversation { height: calc(100vh - var(--topnav-h)); border-radius: 0; }
   .channel-header { min-height: 52px; }
   .channel-tabs { min-height: 40px; }
-  .app-shell.thread-open { grid-template-columns: none; }
+  .app-shell.thread-open .conversation { grid-template-columns: none; }
+  .app-shell.thread-open .conversation > * { grid-column: auto !important; }
   .thread-panel {
     position: fixed;
     z-index: 25;
@@ -1610,7 +1629,8 @@ button { color: inherit; }
   .modal-backdrop { padding-top: max(4px, env(safe-area-inset-top)); }
   .search-modal { width: calc(100vw - 16px); min-width: 0; }
   .thread-panel { top: env(safe-area-inset-top); right: 0; left: 0; width: auto; }
-  .thread-composer { margin-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .thread-messages { flex: 1 1 auto; }
+  .thread-composer { margin-top: 12px; margin-bottom: max(16px, env(safe-area-inset-bottom)); }
   .coach {
     width: calc(100vw - 16px);
     min-width: 0;
@@ -1659,3 +1679,12 @@ button { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Custom emoji in topics and tabs: Slack draws them 22px in 15px text
+   (c-emoji, 1.467em) and 16px in channel tabs. */
+.slack-emoji { width: 22px; height: 22px; margin: -2px 1px 0; object-fit: contain; vertical-align: middle; }
+.channel-header p .slack-emoji { width: 18px; height: 18px; }
+.slack-emoji-char { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.channel-ref { color: var(--link); }
+.channel-tabs .tab-emoji { width: 16px; height: 16px; object-fit: contain; font-size: 14px; line-height: 16px; }
+.channel-tabs button { gap: 4px; }
