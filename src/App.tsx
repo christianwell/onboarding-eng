@@ -374,6 +374,9 @@ function App() {
   const [finished, setFinished] = useState(false)
   const [spotlight, setSpotlight] = useState<OverlayRect | null>(null)
   const [spotlightInPanel, setSpotlightInPanel] = useState(false)
+  // Last lesson/panel state whose target was scrolled into view. Scroll events
+  // re-run positioning, so reveal only once per target instead of fighting the reader.
+  const lastRevealKey = useRef('')
   const [hasPlaced, setHasPlaced] = useState(false)
   const [booting, setBooting] = useState(true)
   const bootStartedAt = useRef(Date.now())
@@ -692,11 +695,34 @@ function App() {
           || activeLesson === 'dms' && inLessonDM
           || activeLesson === 'threads' && threadOpen
         )
+        // The layout changes below are for portrait phones only; landscape keeps the original placement.
+        const phonePortrait = window.matchMedia('(max-width: 620px) and (orientation: portrait)').matches
         let top = !introComplete
           ? viewportTop + Math.max(8, (viewportHeight - guideHeight) / 2)
           : guideAtTop
             ? viewportTop + 54
             : viewportTop + Math.max(8, viewportHeight - guideHeight - guideBottomInset)
+        // The reply box is the thread target. Sit the card just above it so the
+        // original message and replies stay visible instead of sitting under the card.
+        const threadReplyBox = phonePortrait && introComplete && !isActiveComplete && activeLesson === 'threads' && threadOpen
+          ? document.querySelector<HTMLElement>('.thread-composer')
+          : null
+        if (threadReplyBox) {
+          // On very short screens the card cannot fit between the original message and
+          // the reply box at full height, so it shrinks to the free space instead.
+          const composerTop = threadReplyBox.getBoundingClientRect().top
+          const messageBottom = document.querySelector<HTMLElement>('.thread-panel article')?.getBoundingClientRect().bottom ?? viewportTop + 54
+          const roomAbove = composerTop - 12 - (messageBottom + 12)
+          if (roomAbove < guideHeight) {
+            guide.classList.add('coach-constrained')
+            // Keep the compact task readable even if the message needs to scroll behind the guide.
+            const availableHeight = Math.max(0, composerTop - 12 - (viewportTop + 54))
+            const taskHeight = Math.max(roomAbove, guide.offsetHeight)
+            guide.style.setProperty('--target-guide-height', `${Math.min(availableHeight, taskHeight)}px`)
+          }
+          top = Math.max(viewportTop + 54, composerTop - guide.offsetHeight - 12)
+        }
+        document.documentElement.style.setProperty('--thread-guide-clearance', threadReplyBox ? `${guide.offsetHeight + 12}px` : '0px')
 
         const reportOptions = document.querySelector('.shroud-checkbox')
         const reportActions = document.querySelector('.shroud-actions')
@@ -711,8 +737,11 @@ function App() {
           const below = viewportTop + viewportHeight - guideBottomInset - reportActions.getBoundingClientRect().bottom - 12
           // Keep both the privacy choice and Submit reachable, even for a
           // short report whose controls sit near the top of the thread.
-          guide.style.setProperty('--report-guide-height', `${Math.max(0, above, below)}px`)
-          top = below >= above
+          // Portrait phones prefer the space below Submit once it can hold the task, so the
+          // report sentence above the controls stays visible.
+          const placeBelow = phonePortrait ? below >= 160 || below >= above : below >= above
+          guide.style.setProperty('--report-guide-height', `${Math.max(0, phonePortrait ? (placeBelow ? below : above) : Math.max(above, below))}px`)
+          top = placeBelow
             ? viewportTop + viewportHeight - guide.offsetHeight - guideBottomInset
             : viewportTop + 54
         } else {
@@ -735,7 +764,9 @@ function App() {
           let rect = target.getBoundingClientRect()
           const targetBottomLimit = top - 12
           const scrollContainer = target.closest<HTMLElement>('.mobile-home-list, .messages')
-          if (!guideAtTop && scrollContainer) {
+          const revealKey = `${activeLesson}:${channel}:${sidebarOpen}`
+          if (!guideAtTop && scrollContainer && !(phonePortrait && lastRevealKey.current === revealKey)) {
+            lastRevealKey.current = revealKey
             const containerRect = scrollContainer.getBoundingClientRect()
             const targetTopLimit = containerRect.top + 12
             if (rect.top < targetTopLimit) {
@@ -754,6 +785,8 @@ function App() {
         } else {
           setSpotlight(null)
         }
+        // Keep the sidebar's bottom controls (New message) and rows clear of the card.
+        document.documentElement.style.setProperty('--sidebar-guide-clearance', sidebarOpen ? `${guide.offsetHeight + 12}px` : '0px')
         setGuidePosition({ left: 8, top })
         return
       }
