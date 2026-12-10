@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Folder,
   EllipsisVertical,
   CircleHelp,
   Clock3,
@@ -79,7 +80,25 @@ type Message = {
 }
 
 type OverlayRect = { left: number; top: number; width: number; height: number }
-type ChannelView = 'messages' | 'guide' | 'discover' | 'whats-on' | 'support' | 'faq' | 'files' | 'pins'
+type ChannelView = 'messages' | 'guide' | 'discover' | 'whats-on' | 'support' | 'faq' | 'files' | 'pins' | (string & {})
+type ChannelTabItem = { view: ChannelView; label: string; icon?: 'messages' | 'files' | 'pins' | 'folder' | 'canvas'; emoji?: string }
+
+// Standard emoji used in channel topics, by Slack's short name.
+const standardEmoji: Record<string, string> = {
+  thread: '🧵', camera: '📷', computer: '💻', house: '🏠', sparkling_heart: '💖', pushpin: '📌', fallen_leaf: '🍂', smile: '😄',
+}
+
+// Slack text with :emoji: drawn as images (custom) or characters (standard) and
+// #channel references in link colour, the way the channel header draws a topic.
+function SlackText({ text, emoji }: { text: string; emoji?: Record<string, string> }) {
+  return <>{text.split(/(:[a-z0-9_+-]+:|#[a-z0-9_-]+)/g).map((part, index) => {
+    if (part.startsWith('#') && part.length > 1) return <span className="channel-ref" key={index}>{part}</span>
+    const name = /^:([a-z0-9_+-]+):$/.exec(part)?.[1]
+    if (!name) return part
+    if (emoji?.[name]) return <img className="slack-emoji" key={index} src={emoji[name]} alt={part} title={part} />
+    return standardEmoji[name] ? <span className="slack-emoji-char" key={index} title={part}>{standardEmoji[name]}</span> : part
+  })}</>
+}
 type WorkspaceMember = SimulatedPerson
 type SearchSuggestion = { type: 'channel'; name: string } | { type: 'member'; member: WorkspaceMember }
 
@@ -1273,8 +1292,11 @@ function App() {
     goNext()
   }, [activeLesson, finished, goNext, introComplete, pendingAdvance])
 
+  const details = !directMessage && !standalone ? config?.channel_details?.[channel] : undefined
+  const channelTopic = details?.topic ?? null
   const channelPurpose = useMemo(() => {
     if (directMessage) return `A private conversation with ${directMessage}.`
+    if (details) return details.purpose ?? details.topic ?? ''
     if (standalone) return channel === config?.completion.entry_channel ? config.program.tagline : ''
     if (channel === 'lounge') return '🏳️‍🌈 Hang out & chat here! Also see: #community, #confessions, #furry, #lgbtq, #politics'
     if (config && channel === config.completion.entry_channel) return config.program.tagline
@@ -1288,11 +1310,12 @@ function App() {
     if (channel === 'code') return 'Discuss and get help with anything coding related! (No, your math homework doesn\'t count. Maybe it should actually...)'
     if (channel === 'hardware') return 'The hardware haven, get help with your hardware projects!'
     return 'Your friendly launchpad into the Hack Club community.'
-  }, [channel, config, directMessage, standalone])
+  }, [channel, config, details, directMessage, standalone])
 
-  const channelTabs: { view: ChannelView; label: string; icon?: 'messages' | 'files' | 'pins' }[] = useMemo(() => {
-    const tabs: { view: ChannelView; label: string; icon?: 'messages' | 'files' | 'pins' }[] = [{ view: 'messages', label: 'Messages', icon: 'messages' }]
+  const channelTabs: ChannelTabItem[] = useMemo(() => {
+    const tabs: ChannelTabItem[] = [{ view: 'messages', label: 'Messages', icon: 'messages' }]
     if (standalone) return tabs
+    if (details?.tabs) return [...tabs, ...details.tabs.map((tab) => ({ view: tab.view, label: tab.title, icon: tab.icon ?? 'canvas', emoji: tab.emoji }))]
     if (channel === 'lounge') {
       return [...tabs,
       { view: 'guide', label: 'Intro to Hack Club!' },
@@ -1315,12 +1338,12 @@ function App() {
     if (channel === 'identity-help') return [...tabs, { view: 'faq', label: 'Identity FAQ' }, { view: 'pins', label: 'Pins', icon: 'pins' }]
     if (channel === config?.support?.channel) return [...tabs, { view: 'faq', label: config.support.faq_title }, { view: 'pins', label: 'Pins', icon: 'pins' }]
     return [...tabs, { view: 'files', label: 'Files & links', icon: 'files' }, { view: 'pins', label: 'Pins', icon: 'pins' }]
-  }, [channel, config, standalone])
+  }, [channel, config, details, standalone])
 
   if (!config) return <main className="boot-overlay"><BootScreen standalone={standalone} /></main>
 
   const workspaceIcon = standalone ? assetUrl(config.program.logo) : 'https://avatars.slack-edge.com/2026-09-05/11996709803553_51617fa11c671209cbf0_88.png'
-  const memberCount = standalone ? searchMembers.length + 1 : '82,896'
+  const memberCount = standalone ? searchMembers.length + 1 : (details?.members ?? 82896).toLocaleString('en-US')
 
   const guideCard = <motion.aside
     className={`coach coach-${activeLesson} ${reportPhase ? `coach-report-${reportPhase}` : ''} ${introComplete ? 'coach-active' : 'coach-intro'}`}
@@ -1465,7 +1488,7 @@ function App() {
         <section className={`conversation ${directMessage ? 'direct-conversation' : ''} ${reportPhase === 'find' && directMessage === spamSender || reportPhase === 'submit' ? 'reading-report-dm' : ''}`}>
           <header className="channel-header">
             <button className="mobile-channel-back" aria-label="Open channel list" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)}><ChevronLeft /></button>
-            <div className="channel-heading">{!directMessage && <button aria-label="Star channel"><Star size={17} /></button>}<h2>{directMessage ? <UserRound size={21} /> : <Hash size={21} />} <span>{directMessage ?? channel}</span></h2><span className="mobile-channel-meta">{directMessage ? 'Direct message' : `${memberCount} members`}</span><p>{channelPurpose}</p></div>
+            <div className="channel-heading">{!directMessage && <button aria-label="Star channel"><Star size={17} /></button>}<h2>{directMessage ? <UserRound size={21} /> : <Hash size={21} />} <span>{directMessage ?? channel}</span></h2><span className="mobile-channel-meta">{directMessage ? 'Direct message' : `${memberCount} members`}</span><p>{directMessage ? channelPurpose : <SlackText text={channelTopic ?? channelPurpose} emoji={config.emoji} />}</p></div>
             <div className="header-actions">
               {!directMessage && <button className="channel-member-count" aria-label={`${memberCount} members`}><UserRound size={17} /><span>{memberCount}</span></button>}
               <button
@@ -1492,6 +1515,8 @@ function App() {
               {tab.icon === 'messages' && <MessageCircle size={15} />}
               {tab.icon === 'files' && <FileText size={15} />}
               {tab.icon === 'pins' && <Star size={15} />}
+              {tab.emoji ? (config.emoji?.[tab.emoji] ? <img className="tab-emoji" src={config.emoji[tab.emoji]} alt="" /> : <span className="tab-emoji">{standardEmoji[tab.emoji]}</span>)
+                : tab.icon === 'canvas' ? <FileText size={15} /> : tab.icon === 'folder' ? <Folder size={15} /> : null}
               {tab.label}
             </button>)}
             <button className="add-tab" aria-label="Add tab"><Plus size={17} /></button>
@@ -1541,6 +1566,7 @@ function App() {
               <div className="canvas-heading"><h1>Files & links</h1></div>
               <div className="file-list">{messages.filter((message) => message.attachment).map((message) => <article key={message.id}><FileText /><div><strong>{message.attachment!.title}</strong></div></article>)}</div>
             </>}
+            {!['guide', 'discover', 'whats-on', 'support', 'faq', 'files', 'pins'].includes(channelView) && <div className="canvas-heading"><h1>{channelTabs.find((tab) => tab.view === channelView)?.label}</h1></div>}
             {channelView === 'pins' && <>
               <div className="canvas-heading"><h1>Pins</h1></div>
               <div className="pin-list">{messages.filter((message) => message.pinned).map((message) => <article key={message.id}><Star /><div><strong>{message.author}</strong><p>{message.body}</p></div></article>)}</div>
@@ -1548,7 +1574,7 @@ function App() {
           </div>}
 
           {(directMessage || channelView === 'messages') && <div className="messages" ref={messageListRef} aria-live="polite">
-            {(!introComplete || directMessage) && <div className="channel-intro"><div>{directMessage ? <UserRound /> : <Hash />}</div><h1>{directMessage ? directMessage : `Welcome to #${channel}!`}</h1><p>{channelPurpose}</p></div>}
+            {(!introComplete || directMessage) && <div className="channel-intro"><div>{directMessage ? <UserRound /> : <Hash />}</div><h1>{directMessage ? directMessage : `Welcome to #${channel}!`}</h1><p>{directMessage ? channelPurpose : <SlackText text={channelPurpose} emoji={config.emoji} />}</p></div>}
             {introComplete && !directMessage && <div className="history-status"><span>Today <ChevronDown /></span><p>Loading history…</p></div>}
             {visibleMessages.map((message) => (
               <article className={`message ${message.ephemeral ? 'ephemeral-message' : ''}`} key={message.id}>

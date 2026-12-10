@@ -718,6 +718,7 @@ button { color: inherit; }
   font-size: 13px;
   line-height: 19px;
 }
+.message-tools .reply-bar.target-action { max-width: none; }
 .message-tools .reply-bar { max-width: 600px; }
 .message-tools .reply-bar:hover { border-color: var(--hairline); background: var(--content-bg); }
 .message-tools .reply-bar > .reply-bar-caret { width: 18px; height: 18px; margin-left: auto; color: #868686; opacity: 0; }
@@ -1678,3 +1679,12 @@ button { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Custom emoji in topics and tabs: Slack draws them 22px in 15px text
+   (c-emoji, 1.467em) and 16px in channel tabs. */
+.slack-emoji { width: 22px; height: 22px; margin: -2px 1px 0; object-fit: contain; vertical-align: middle; }
+.channel-header p .slack-emoji { width: 18px; height: 18px; }
+.slack-emoji-char { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.channel-ref { color: var(--link); }
+.channel-tabs .tab-emoji { width: 16px; height: 16px; object-fit: contain; font-size: 14px; line-height: 16px; }
+.channel-tabs button { gap: 4px; }
