@@ -45,7 +45,15 @@ import {
   UserRound,
   Video,
   X,
-} from 'lucide-react'
+  Directories,
+  Drafts,
+  Later,
+  RailDMs,
+  RailFiles,
+  SidebarThreads,
+} from './SlackIcons'
+// The Hack Club guide overlay keeps its own icons; the Slack UI uses Slack's.
+import { Check as GuideCheck, ChevronDown as GuideChevronDown, ChevronRight as GuideChevronRight } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import NumberFlow from '@number-flow/react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
@@ -1369,10 +1377,10 @@ function App() {
       <p className="lesson-body">{activeCopy!.body}</p>
       {!isActiveComplete && <div className="task-box"><div><small>YOUR TASK</small><strong>{activeCopy!.task}</strong></div></div>}
       {reportPhase && !isActiveComplete && <a className="conduct-link" href="https://hackclub.com/conduct/" target="_blank" rel="noreferrer">Read the Hack Club Code of Conduct ↗</a>}
-      {isActiveComplete && <div className="success-box"><Check /><div><strong>Mission complete!</strong></div></div>}
+      {isActiveComplete && <div className="success-box"><GuideCheck /><div><strong>Mission complete!</strong></div></div>}
     </div>}
     {!introComplete && <div className="guide-actions">
-      <button className="next-button" onClick={startOnboarding}>Let’s get started <ChevronRight size={16} /></button>
+      <button className="next-button" onClick={startOnboarding}>Let’s get started <GuideChevronRight size={16} /></button>
     </div>}
   </motion.aside>
 
@@ -1400,9 +1408,9 @@ function App() {
         <nav className="nav-rail" aria-label="Slack navigation">
           <button className="workspace-switcher" aria-label={`${workspaceName} workspace`}><img src={workspaceIcon} alt="" /></button>
           <button className={directMessage ? '' : 'active'}><House /><span>Home</span></button>
-          <button className={directMessage ? 'active' : ''} onClick={() => setSidebarOpen(true)}><MessagesSquare /><span>DMs</span></button>
+          <button className={directMessage ? 'active' : ''} onClick={() => setSidebarOpen(true)}><RailDMs /><span>DMs</span></button>
           <button><Bell /><span>Activity</span><i>12</i></button>
-          <button><FileText /><span>Files</span></button>
+          <button><RailFiles /><span>Files</span></button>
           <button><MoreHorizontal /><span>More</span></button>
           <div className="rail-spacer" />
           <button className="rail-utility" aria-label="Add workspace"><Plus /></button>
@@ -1421,7 +1429,7 @@ function App() {
             <div className="mobile-home-tiles" aria-label="Workspace shortcuts">
               <button><MessageCircle /><span><strong>Catch up</strong><small>3 more</small></span></button>
               <button><MessagesSquare /><span><strong>Threads</strong><small>2 new</small></span></button>
-              <button><Clock3 /><span><strong>Later</strong><small>2 items</small></span></button>
+              <button><Later /><span><strong>Later</strong><small>2 items</small></span></button>
             </div>
           </header>
           <div className="mobile-home-list">
@@ -1456,10 +1464,10 @@ function App() {
         <aside id="workspace-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label={`${workspaceName} channels`}>
           <div className="workspace-title"><div><strong>{workspaceName} <ChevronDown size={14} /></strong></div><button className="workspace-settings" aria-label="Workspace settings"><Settings /></button><button className="compose-new" aria-label="New message"><SquarePen /></button><button className="close-sidebar" aria-label="Close channel list" onClick={() => setSidebarOpen(false)}><X /></button></div>
           <button className="sidebar-search"><ListFilter size={15} /> <span>Find a conversation…</span></button>
-          <button className="sidebar-item"><MessageCircle size={16} /> Threads</button>
+          <button className="sidebar-item"><SidebarThreads size={16} /> Threads</button>
           <button className="sidebar-item"><Headphones size={16} /> Huddles</button>
-          <button className="sidebar-item"><Send size={16} /> Drafts &amp; sent</button>
-          <button className="sidebar-item"><UserRound size={16} /> Directories</button>
+          <button className="sidebar-item"><Drafts size={16} /> Drafts &amp; sent</button>
+          <button className="sidebar-item"><Directories size={16} /> Directories</button>
           <button className="sidebar-item"><CheckCircle2 size={16} /> 2 tasks left</button>
           <div className="sidebar-divider" />
           <button className="sidebar-item"><Star size={16} /> Starred</button>
@@ -1734,7 +1742,7 @@ function App() {
               transition={spotlightSpring}
               aria-hidden="true"
             >
-              {[0, 1, 2].map((item) => <ChevronDown key={item} />)}
+              {[0, 1, 2].map((item) => <GuideChevronDown key={item} />)}
             </motion.div>}
           </>}
 
@@ -1774,12 +1782,12 @@ function App() {
         </section></div>}
 
         {allComplete && <div className="modal-backdrop completion-backdrop"><section className="completion-modal">
-          <div className="completion-mark"><Check size={30} /></div>
+          <div className="completion-mark"><GuideCheck size={30} /></div>
           <p className="completion-step">Step {lessons.length + 1} of {lessons.length + 1} · Complete</p>
           <h1>Congrats!<br /><span>You’ve learned Slack.</span></h1>
           {standalone ? <p role="status">You're done — you can close this tab.</p> : <>
             <p>{returnsToFlow ? 'You’re all set. We’re sending you back to continue where you left off.' : `You’re all set. Continue to ${config.program.name} to join the community.`}</p>
-            <a href={completionUrl} onClick={() => onboardingTracker?.handoff(returnsToFlow ? 'return' : 'auth', 'click')}>{returnsToFlow ? 'Return to your flow' : `Continue to ${config.program.name}`} <ChevronRight size={19} /></a>
+            <a href={completionUrl} onClick={() => onboardingTracker?.handoff(returnsToFlow ? 'return' : 'auth', 'click')}>{returnsToFlow ? 'Return to your flow' : `Continue to ${config.program.name}`} <GuideChevronRight size={19} /></a>
             <small>Redirecting automatically…</small>
           </>}
         </section></div>}

@@ -1,5 +1,5 @@
 import { KeyboardEvent, useEffect, useRef, useState } from 'react'
-import { Headphones, Mic, MicOff, ShieldCheck, Video, VideoOff, Volume2, X } from 'lucide-react'
+import { Headphones, Mic, MicOff, ShieldCheck, Video, VideoOff, Volume2, X } from './SlackIcons'
 
 export default function Huddle({ conversation, onCancel, onJoin }: { conversation: string; onCancel: () => void; onJoin: () => void }) {
   const [muted, setMuted] = useState(true)
