@@ -1,0 +1,52 @@
+program:
+  name: Stickers
+  slug: stickers
+  color: "#ec3750"
+  logo: "/programs/slack/logo.svg"
+  tagline: "Make projects, get stickers."
+
+training:
+  channel_target: stickers
+  practice_channel: stickers
+  lessons:
+    - channels
+    - threads
+    - dms
+    - safety
+
+channels:
+  # Keep the joined channels in step with the Stickers onboarding scenario in Hack Club Auth.
+  default:
+    - label: Welcome
+      channels:
+        - welcome-to-hack-club
+        - slack-guide
+    - label: Stickers
+      channels:
+        - stickers
+        - stickers-bulletin
+        - stickers-help
+    - label: Help & community
+      channels:
+        - identity-help
+        - help
+        - library
+        - lounge
+        - welcome
+        - happenings
+        - community
+        - announcements
+        - news-wire
+  recommended: []
+  read_only:
+    - stickers-bulletin
+    - happenings
+    - announcements
+    - news-wire
+
+completion:
+  auth_url: "https://auth.hackclub.com/join/stickers"
+  entry_channel: stickers
+  return_origins:
+    - "https://stickers.hackclub.com"
+    - "http://localhost:5210"
