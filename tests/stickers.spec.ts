@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('the Stickers tour returns to the shipping step after its four lessons', async ({ page }) => {
   test.setTimeout(60000)
-  await page.goto('/program/stickers?return_to=https%3A%2F%2Fstickers.hackclub.com%2Fstart.html%23shipping')
+  await page.goto('/program/stickers?return_to=https%3A%2F%2Fstart.hack.club%2Fstart.html%23shipping')
   const guide = page.getByRole('dialog', { name: 'Stickers onboarding guide' })
   await expect(guide).toBeVisible()
   await guide.getByRole('button', { name: 'Let’s get started' }).click()
@@ -40,7 +40,7 @@ test('the Stickers tour returns to the shipping step after its four lessons', as
   const complete = page.locator('.completion-modal')
   await expect(complete).toBeVisible()
   await expect(complete.getByRole('link', { name: 'Return to your flow' })).toHaveAttribute(
-    'href', 'https://stickers.hackclub.com/start.html?onboarding=complete&program=stickers#shipping',
+    'href', 'https://start.hack.club/start.html?onboarding=complete&program=stickers#shipping',
   )
 })
 

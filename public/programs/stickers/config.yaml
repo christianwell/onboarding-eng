@@ -49,4 +49,5 @@ completion:
   entry_channel: stickers
   return_origins:
     - "https://stickers.hackclub.com"
+    - "https://start.hack.club"
     - "http://localhost:5210"
