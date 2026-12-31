@@ -1,45 +1,15 @@
 import { expect, test } from '@playwright/test'
 
-test('the Stickers tour teaches its Slack checklist before returning to Shipping', async ({ page }) => {
-  test.setTimeout(90000)
+test('the Stickers tour returns to the shipping step after its four lessons', async ({ page }) => {
+  test.setTimeout(60000)
   await page.goto('/program/stickers?return_to=https%3A%2F%2Fstickers.hackclub.com%2Fstart.html%23shipping')
   const guide = page.getByRole('dialog', { name: 'Stickers onboarding guide' })
   await expect(guide).toBeVisible()
   await guide.getByRole('button', { name: 'Let’s get started' }).click()
 
-  const channels = page.getByRole('complementary', { name: 'Hack Club channels' })
-  await expect(guide.getByText('Open the sidebar, and then choose #welcome-to-hack-club.')).toBeVisible()
-  await channels.getByRole('button', { name: 'stickers', exact: true }).click()
-  await expect(guide.getByRole('heading', { name: 'Slack uses channels' })).toBeVisible()
-  await channels.getByRole('button', { name: 'welcome-to-hack-club', exact: true }).click()
-  await expect(guide.getByText('Introduce yourself in #welcome-to-hack-club.')).toBeVisible()
-
-  await channels.getByRole('button', { name: 'stickers', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Message stickers', exact: true }).fill('Not my introduction')
-  await page.getByRole('button', { name: 'Send message', exact: true }).click()
-  await expect(guide.getByRole('heading', { name: 'Send your first message' })).toBeVisible()
-  await channels.getByRole('button', { name: 'welcome-to-hack-club', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Message welcome-to-hack-club', exact: true }).fill('Hi! I like making games.')
-  await page.getByRole('button', { name: 'Send message', exact: true }).click()
-  await expect(guide.getByRole('heading', { name: 'Join 3 new channels' })).toBeVisible()
-  await expect(guide.locator('.task-box')).toContainText('0 of 3 joined')
-
-  await channels.getByRole('button', { name: 'Add channels' }).click()
-  const browser = page.locator('.discovery-list')
-  await expect(browser.getByRole('heading', { name: 'ysws' })).toBeVisible()
-  const join = (name: string) => browser.locator('article').filter({ has: page.getByRole('heading', { name, exact: true }) }).getByRole('button', { name: 'Join channel' })
-  await browser.locator('article').filter({ has: page.getByRole('heading', { name: 'scrapbook', exact: true }) }).getByRole('button', { name: 'Preview' }).click()
-  await expect(guide.locator('.task-box')).toContainText('0 of 3 joined')
-  await channels.getByRole('button', { name: 'Add channels' }).click()
-  await join('code').click()
-  await expect(guide.locator('.task-box')).toContainText('1 of 3 joined')
-  await expect(browser.locator('article').filter({ has: page.getByRole('heading', { name: 'code', exact: true }) }).getByRole('button', { name: 'Joined' })).toBeDisabled()
-  await join('hardware').click()
-  await expect(guide.locator('.task-box')).toContainText('2 of 3 joined')
-  await expect(guide.getByRole('heading', { name: 'Join 3 new channels' })).toBeVisible()
-  await join('ysws').click()
+  await expect(guide.getByText('Open the sidebar, and then choose #stickers.')).toBeVisible()
+  await page.getByRole('complementary', { name: 'Hack Club channels' }).getByRole('button', { name: 'stickers', exact: true }).click()
   await expect(guide.getByRole('heading', { name: 'Replies belong in threads' })).toBeVisible()
-  await expect(page.locator('.channel-header h2')).toHaveText('welcome-to-hack-club')
 
   await page.getByRole('button', { name: '2 replies View thread', exact: true }).click()
   await expect(guide.getByRole('heading', { name: 'Replies belong in threads' })).toBeVisible()
@@ -47,6 +17,14 @@ test('the Stickers tour teaches its Slack checklist before returning to Shipping
   await page.getByRole('button', { name: '2 replies View thread', exact: true }).click()
   await page.getByRole('textbox', { name: 'Reply to Nova' }).fill('Looks great!')
   await page.getByRole('button', { name: 'Send reply', exact: true }).click()
+  await expect(guide.getByRole('heading', { name: 'Send Christian a direct message' })).toBeVisible()
+
+  await page.getByRole('button', { name: /Search Hack Club/ }).click()
+  await page.getByPlaceholder('Search messages, people, and channels').fill('Christian')
+  await page.getByRole('button', { name: 'Open DM with Christian' }).click()
+  await expect(guide.getByRole('heading', { name: 'Send Christian a direct message' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Message Christian', exact: true }).fill('Hello Christian!')
+  await page.getByRole('button', { name: 'Send message', exact: true }).click()
   await expect(guide.getByRole('heading', { name: /Oh, looks like you got a DM!/ })).toBeVisible()
 
   await page.getByRole('button', { name: /Jan adultman/ }).click()
@@ -69,34 +47,12 @@ test('the Stickers tour teaches its Slack checklist before returning to Shipping
 test('the Stickers lesson is reachable on a narrow phone and returns to local development', async ({ page }) => {
   await page.setViewportSize({ width: 340, height: 510 })
   await page.goto('/program/stickers/step/channels?return_to=http%3A%2F%2Flocalhost%3A5210%2Fstart.html%23shipping')
-  await expect(page.getByText('Open the sidebar, and then choose #welcome-to-hack-club.')).toBeVisible()
+  await expect(page.getByText('Open the sidebar, and then choose #stickers.')).toBeVisible()
   await page.getByRole('button', { name: 'Open channel list' }).click()
-  await page.getByRole('region', { name: 'Hack Club home' }).getByRole('button', { name: 'welcome-to-hack-club', exact: true }).click()
+  await page.getByRole('region', { name: 'Hack Club home' }).getByRole('button', { name: 'stickers', exact: true }).click()
   const complete = page.locator('.completion-modal')
   await expect(complete).toBeVisible()
   await expect(complete.getByRole('link', { name: 'Return to your flow' })).toHaveAttribute(
     'href', 'http://localhost:5210/start.html?onboarding=complete&program=stickers#shipping',
   )
-})
-
-test('the Stickers channel-join lesson works at 340px without counting previews or duplicate joins', async ({ page }) => {
-  await page.setViewportSize({ width: 340, height: 510 })
-  await page.goto('/program/stickers/step/join-channels')
-  const guide = page.getByRole('dialog', { name: 'Stickers onboarding guide' })
-  await expect(guide.locator('.task-box')).toContainText('0 of 3 joined')
-  await page.getByRole('region', { name: 'Hack Club home' }).getByRole('button', { name: 'Add channels' }).click()
-  const browser = page.locator('.discovery-list')
-  const row = (name: string) => browser.locator('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
-  await row('code').getByRole('button', { name: 'Preview' }).click()
-  await expect(guide.locator('.task-box')).toContainText('0 of 3 joined')
-  await page.getByRole('button', { name: 'Open channel list' }).click()
-  await page.getByRole('region', { name: 'Hack Club home' }).getByRole('button', { name: 'Add channels' }).click()
-  for (const [name, count] of [['hardware', 1], ['scrapbook', 2]] as const) {
-    await row(name).getByRole('button', { name: 'Join channel' }).click()
-    await expect(guide.locator('.task-box')).toContainText(`${count} of 3 joined`)
-    await expect(row(name).getByRole('button', { name: 'Joined' })).toBeDisabled()
-    await expect(page.locator('.completion-modal')).toHaveCount(0)
-  }
-  await row('ysws').getByRole('button', { name: 'Join channel' }).click()
-  await expect(page.locator('.completion-modal')).toBeVisible()
 })
