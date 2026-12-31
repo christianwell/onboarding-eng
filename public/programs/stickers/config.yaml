@@ -6,12 +6,13 @@ program:
   tagline: "Make projects, get stickers."
 
 training:
-  channel_target: stickers
-  practice_channel: stickers
+  channel_target: welcome-to-hack-club
+  practice_channel: welcome-to-hack-club
   lessons:
     - channels
+    - messages
+    - join-channels
     - threads
-    - dms
     - safety
 
 channels:
@@ -37,12 +38,27 @@ channels:
         - community
         - announcements
         - news-wire
-  recommended: []
+  recommended:
+    - code
+    - hardware
+    - ysws
+    - scrapbook
   read_only:
     - stickers-bulletin
     - happenings
     - announcements
     - news-wire
+
+copy:
+  lessons:
+    messages:
+      title: "Send your first message"
+      body: "Messages in public channels can be seen by everyone there. Be specific, kind, and give people enough context to respond."
+      task: "Introduce yourself in #welcome-to-hack-club."
+    join-channels:
+      title: "Join 3 new channels"
+      body: "Any public channels, on top of the ones you started in. Try #code, #hardware or #ysws, or search for something you like."
+      task: "Join 3 new channels"
 
 completion:
   auth_url: "https://auth.hackclub.com/join/stickers"

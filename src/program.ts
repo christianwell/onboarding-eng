@@ -3,6 +3,7 @@ import { parse } from 'yaml'
 export const lessonIds = [
   'channels',
   'messages',
+  'join-channels',
   'pings',
   'dms',
   'threads',
@@ -34,6 +35,11 @@ export const defaultLessonCopy: Record<LessonId, LessonCopy> = {
     title: 'Send your first message',
     body: 'Messages in public channels can be seen by everyone there. Be specific, kind, and give people enough context to respond.',
     task: 'Introduce yourself in #stardance.',
+  },
+  'join-channels': {
+    title: 'Join 3 new channels',
+    body: 'Any public channels, on top of the ones you started in.',
+    task: 'Join 3 new channels',
   },
   threads: {
     title: 'Replies belong in threads',
@@ -320,6 +326,9 @@ export function validateProgram(value: unknown): ProgramConfig {
   }
   if (config.channels.default.some((section) => section.channels.some((channel) => typeof channel !== 'string' || !channel.trim())) || config.channels.recommended.some((channel) => typeof channel !== 'string' || !channel.trim())) {
     throw new Error('Channel names must be non-empty strings')
+  }
+  if (config.training.lessons.includes('join-channels') && new Set(config.channels.recommended.filter((name) => !getDefaultChannels(config).includes(name))).size < 3) {
+    throw new Error('The Join Channels lesson needs at least three recommended channels outside the default channels')
   }
   if (config.channels.read_only && (!Array.isArray(config.channels.read_only) || config.channels.read_only.some((channel) => !getDefaultChannels(config).includes(channel)))) {
     throw new Error('Read-only channels must be included in the default channels')

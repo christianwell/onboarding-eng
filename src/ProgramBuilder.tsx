@@ -35,6 +35,7 @@ type Draft = {
 const configurableLessons: { id: LessonId; label: string; detail: string }[] = [
   { id: 'channels', label: 'Channels', detail: 'Find the program home channel' },
   { id: 'messages', label: 'Messages', detail: 'Send a useful public message' },
+  { id: 'join-channels', label: 'Join channels', detail: defaultLessonCopy['join-channels'].title },
   { id: 'pings', label: 'Pings', detail: defaultLessonCopy.pings.title },
   { id: 'dms', label: 'Direct messages', detail: defaultLessonCopy.dms.title },
   { id: 'threads', label: 'Threads', detail: defaultLessonCopy.threads.title },

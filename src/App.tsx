@@ -445,6 +445,7 @@ function App() {
   const lessons = config?.training.lessons ?? []
   const defaultChannels = config ? getDefaultChannels(config) : []
   const recommendedChannels = config?.channels.recommended ?? []
+  const joinedRecommendedCount = recommendedChannels.filter((name) => !defaultChannels.includes(name) && joinedChannels.includes(name)).length
   const searchableChannels = useMemo(
     () => [...new Set([...joinedChannels, ...recommendedChannels])],
     [joinedChannels, recommendedChannels],
@@ -552,6 +553,8 @@ function App() {
       ? `Send ${dmRecipient} a friendly hello in this DM.`
       : activeLesson === 'search' && searchChannelTarget
       ? defaultLessonCopy.search.task.replace('hardware help', `#${searchChannelTarget}`)
+      : activeLesson === 'join-channels'
+      ? `${configuredLessonCopy.task} · ${joinedRecommendedCount} of 3 joined`
       : resolveProgramCopy(configuredLessonCopy.task.replaceAll('#stardance', `#${activeLesson === 'channels' ? config!.training.channel_target : config!.training.practice_channel}`), config!),
   } : null
   // Nothing is a spotlight target until the reader has started the tour.
@@ -568,7 +571,7 @@ function App() {
 
   useEffect(() => {
     if (!introComplete || window.innerWidth > 620) return
-    if (activeLesson === 'search' || activeLesson === 'dms' && !inLessonDM) {
+    if (activeLesson === 'search' || activeLesson === 'join-channels' || activeLesson === 'dms' && !inLessonDM) {
       setSidebarOpen(true)
     }
   }, [activeLesson, inLessonDM, introComplete, reportPhase])
@@ -640,6 +643,10 @@ function App() {
                 : directMessage || channel !== config?.training.practice_channel ? '.mobile-channel-back' : '.channel-actions-trigger'
         : isMobile && activeLesson === 'channels'
           ? sidebarOpen ? '.mobile-target-channel' : '.mobile-channel-back'
+          : activeLesson === 'join-channels'
+            ? sidebarOpen && isMobile ? '.mobile-join-channels'
+              : channelView === 'discover' ? '.discovery-list .join-button:not(:disabled)'
+                : isMobile ? '.mobile-channel-back' : '.join-channels-sidebar'
           : activeLesson === 'notifications' && notificationsOpen
             ? '.notification-menu'
             : activeLesson === 'threads' && threadOpen
@@ -691,6 +698,7 @@ function App() {
           || activeLesson === 'pings'
           || activeLesson === 'dms' && inLessonDM
           || activeLesson === 'threads' && threadOpen
+          || activeLesson === 'join-channels' && channelView === 'discover'
         )
         let top = !introComplete
           ? viewportTop + Math.max(8, (viewportHeight - guideHeight) / 2)
@@ -734,15 +742,15 @@ function App() {
         if (target && !isActiveComplete && !skipRing) {
           let rect = target.getBoundingClientRect()
           const targetBottomLimit = top - 12
-          const scrollContainer = target.closest<HTMLElement>('.mobile-home-list, .messages')
-          if (!guideAtTop && scrollContainer) {
+          const scrollContainer = target.closest<HTMLElement>('.mobile-home-list, .messages, .channel-canvas')
+          if (scrollContainer && (!guideAtTop || activeLesson === 'join-channels' && revealTarget)) {
             const containerRect = scrollContainer.getBoundingClientRect()
-            const targetTopLimit = containerRect.top + 12
+            const targetTopLimit = guideAtTop ? top + guide.offsetHeight + 12 : containerRect.top + 12
             if (rect.top < targetTopLimit) {
               scrollContainer.scrollTop -= targetTopLimit - rect.top
               rect = target.getBoundingClientRect()
             }
-            const visibleBottom = Math.min(containerRect.bottom - 12, targetBottomLimit)
+            const visibleBottom = guideAtTop ? containerRect.bottom - 12 : Math.min(containerRect.bottom - 12, targetBottomLimit)
             if (rect.bottom > visibleBottom) {
               scrollContainer.scrollTop += rect.bottom - visibleBottom
               rect = target.getBoundingClientRect()
@@ -865,7 +873,7 @@ function App() {
     document.fonts.addEventListener('loadingdone', revealAndPositionGuide)
     window.visualViewport?.addEventListener('resize', revealAndPositionGuide)
     window.visualViewport?.addEventListener('scroll', trackSidebarScroll)
-    const scrollContainers = document.querySelectorAll('.sidebar, .mobile-home-list, .messages, .thread-messages')
+    const scrollContainers = document.querySelectorAll('.sidebar, .mobile-home-list, .messages, .thread-messages, .channel-canvas')
     scrollContainers.forEach((container) => container.addEventListener('scroll', trackSidebarScroll))
     const card = document.querySelector<HTMLElement>('.coach')
     const observer = card ? new ResizeObserver(() => positionGuide()) : null
@@ -879,7 +887,7 @@ function App() {
       scrollContainers.forEach((container) => container.removeEventListener('scroll', trackSidebarScroll))
       observer?.disconnect()
     }
-  }, [activeLesson, allComplete, channel, channelActionsOpen, channelContext, config, spotlightMemberInResults, directMessage, forwardMessage, introComplete, isActiveComplete, notificationsOpen, reportPhase, searchOpen, searchQuery, sidebarOpen, spamDelivered, spamSender, threadOpen])
+  }, [activeLesson, allComplete, channel, channelActionsOpen, channelContext, channelView, joinedChannels, config, spotlightMemberInResults, directMessage, forwardMessage, introComplete, isActiveComplete, notificationsOpen, reportPhase, searchOpen, searchQuery, sidebarOpen, spamDelivered, spamSender, threadOpen])
 
   useEffect(() => {
     if (!channelActionsOpen) return
@@ -1161,6 +1169,7 @@ function App() {
 
   const joinChannel = (name: string, open = false) => {
     setJoinedChannels((current) => current.includes(name) ? current : [...current, name])
+    if (recommendedChannels.includes(name) && !defaultChannels.includes(name) && !joinedChannels.includes(name) && joinedRecommendedCount === 2) completeLesson('join-channels')
     if (open) selectChannel(name)
   }
 
@@ -1241,6 +1250,10 @@ function App() {
       return
     }
     if (activeLesson === 'channels') {
+      setChannel(config.training.practice_channel)
+      setChannelView('messages')
+    }
+    if (activeLesson === 'join-channels') {
       setChannel(config.training.practice_channel)
       setChannelView('messages')
     }
@@ -1407,7 +1420,7 @@ function App() {
                 const unread = name === 'happenings' ? 4 : name === 'stardance-help' || name === 'lounge' ? 1 : 0
                 return <button key={name} className={`${!directMessage && channel === name ? 'selected' : ''} ${unread ? 'unread' : ''} ${targetLesson === 'channels' && name === config.training.channel_target ? 'mobile-target-channel' : ''} ${targetLesson === 'leave-channel' && name === config.training.practice_channel ? 'mobile-leave-channel' : ''}`} onClick={() => selectChannel(name)} onContextMenu={(event) => openChannelContextMenu(event, name)}><Hash /><span>{name}</span>{unread > 0 && <i>{unread}</i>}</button>
               })}
-              <button onClick={() => { setDirectMessage(null); setChannelView('discover'); setSidebarOpen(false) }}><Plus /> <span>Add channels</span></button>
+              <button className={targetLesson === 'join-channels' ? 'mobile-join-channels' : ''} onClick={() => { setDirectMessage(null); setChannelView('discover'); setSidebarOpen(false) }}><Plus /> <span>Add channels</span></button>
             </div>
             <div className="mobile-home-section">
               <div className="mobile-section-heading"><span>Direct messages</span><ChevronDown /></div>
@@ -1446,7 +1459,7 @@ function App() {
               const unread = name === 'happenings' ? 4 : name === 'stardance-help' || name === 'lounge' ? 1 : 0
               return <button key={name} className={`${!directMessage && channel === name ? 'selected' : ''} ${unread ? 'unread' : ''} ${targetLesson === 'channels' && name === config.training.channel_target ? 'target-sidebar' : ''} ${targetLesson === 'leave-channel' && name === config.training.practice_channel ? 'leave-channel-sidebar target-sidebar' : ''}`} onClick={() => selectChannel(name)} onContextMenu={(event) => openChannelContextMenu(event, name)}><Hash size={16} /> <span>{name}</span>{unread > 0 && <i>{unread}</i>}</button>
             })}
-            <button onClick={() => { setDirectMessage(null); setChannelView('discover'); setSidebarOpen(false) }}><Plus size={16} /> Add channels</button>
+            <button className={targetLesson === 'join-channels' ? 'join-channels-sidebar' : ''} onClick={() => { setDirectMessage(null); setChannelView('discover'); setSidebarOpen(false) }}><Plus size={16} /> Add channels</button>
           </div>
           <div className="sidebar-section dm-section">
             <p><ChevronDown size={14} /> Direct messages</p>
@@ -1512,7 +1525,7 @@ function App() {
                 {recommendedChannels.map((name) => <article key={name}>
                   <div className="discovery-icon"><Hash /></div>
                   <div><h2>{name}</h2></div>
-                  <div className="discovery-actions"><button onClick={() => selectChannel(name)}>Preview</button><button className="join-button" disabled={joinedChannels.includes(name)} onClick={() => joinChannel(name)}>{joinedChannels.includes(name) ? 'Joined' : 'Join channel'}</button></div>
+                  <div className="discovery-actions"><button onClick={() => selectChannel(name)}>Preview</button><button className={`join-button ${targetLesson === 'join-channels' && !joinedChannels.includes(name) ? 'target-action' : ''}`} disabled={joinedChannels.includes(name)} onClick={() => joinChannel(name)}>{joinedChannels.includes(name) ? 'Joined' : 'Join channel'}</button></div>
                 </article>)}
               </div>
             </>}

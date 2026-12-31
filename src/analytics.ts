@@ -9,6 +9,7 @@ declare global {
 const lessonNames: Record<LessonId, string> = {
   channels: 'Channels',
   messages: 'Messages',
+  'join-channels': 'Join Channels',
   pings: 'Pings',
   dms: 'Direct Messages',
   threads: 'Threads',
