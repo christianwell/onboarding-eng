@@ -46,3 +46,78 @@ completion:
   entry_channel: "lounge"
   return_origins:
     - "https://slack.hackclub.com"
+# Channel details as Hack Club Slack shows them (conversations.info topic,
+# purpose, member count and tab bar; canvas tab titles from files.info),
+# read 2026-12-10. Unlabeled canvas tabs show their leading emoji as the icon.
+emoji:
+  nyan-goose-honk-tail: "https://emoji.slack-edge.com/T09V59WQY1E/nyan-goose-honk-tail/327ffabdea438188.gif"
+  nyancat_big: "https://emoji.slack-edge.com/T09V59WQY1E/nyancat_big/771e60dd9c8dbd48.gif"
+  hackclub: "https://emoji.slack-edge.com/T09V59WQY1E/hackclub/775c97b617c7256a.gif"
+  hack-club: "https://emoji.slack-edge.com/T09V59WQY1E/hack-club/4b30f6eb0f6d98da.png"
+  hackclub-slack: "https://emoji.slack-edge.com/T09V59WQY1E/hackclub-slack/c5b42fca04274cd7.png"
+  threadparrot: "https://emoji.slack-edge.com/T09V59WQY1E/threadparrot/8b4b6a0f872ab689.gif"
+  hc-help: "https://emoji.slack-edge.com/T09V59WQY1E/hc-help/0c8bd3556208e945.png"
+  slackbot_thonk: "https://emoji.slack-edge.com/T09V59WQY1E/slackbot_thonk/0582b63c9d61b7b7.png"
+  we-want-you: "https://emoji.slack-edge.com/T09V59WQY1E/we-want-you/6e42b09e4bc3f889.png"
+  kitty-wave: "https://emoji.slack-edge.com/T09V59WQY1E/kitty-wave/98de9dcd9a39b5c7.png"
+  slack_canvas: "https://emoji.slack-edge.com/T09V59WQY1E/slack_canvas/8cbc1ee63483e047.png"
+  scrappy-retry: "https://emoji.slack-edge.com/T09V59WQY1E/scrappy-retry/507722192b6859f6.png"
+
+channel_details:
+  welcome-to-hack-club:
+    members: 94176
+    topic: "Hello new user! Lost? Start here! Ask questions and make friends. :thread:"
+    tabs:
+      - { view: guide, title: "Your Guide to using Slack", emoji: slackbot_thonk }
+      - { view: discover, title: "Cool HC channels you should join", emoji: we-want-you }
+      - { view: whats-on, title: "What's on right now?", emoji: hackclub-slack }
+      - { view: bookmarks, title: "Bookmarks", icon: folder }
+      - { view: rules, title: "Rules for this Channel" }
+  slack-guide:
+    members: 64326
+    tabs: []
+  announcements:
+    members: 133176
+    topic: "Welcome one, welcome all!"
+    purpose: "Welcome! This channel is where Hack Club HQ posts community-wide announcements. Questions? Head to #hq. New here? Check out #welcome & #lounge."
+    tabs:
+      - { view: files, title: "Files & links", icon: files }
+      - { view: pins, title: "Pins", icon: pins }
+  lounge:
+    members: 117201
+    topic: ":nyan-goose-honk-tail::nyancat_big: Hang out & chat here! :hackclub: Also see: #hq #minecraft #neighbourhood #community #help"
+    purpose: ":nyan-goose-honk-tail::nyancat_big: Hang out & chat here! :hackclub: Also see: #hq #code #scrapbook #hack-night #minecraft #neighbourhood #community"
+    tabs:
+      - { view: faq, title: "larly gathers on Slackbot Ping Words!" }
+  help:
+    members: 83357
+    topic: ":threadparrot: || :hc-help: help.hackclub.com :hc-help: || Ask any general questions regarding HC here :hack-club: For a more specific question, try asking in a more specific channel (see the canvas for details)"
+    purpose: ":hc-help: help.hackclub.com :hc-help: Ask any general questions regarding HC here :hc-help: :hack-club: If you have a very specific question, try asking in a more specific channel (see the canvas for details)"
+    tabs:
+      - { view: faq, title: "Frequently Asked Questions", emoji: hackclub }
+      - { view: support, title: "Welcome to Hack Club support!", emoji: kitty-wave }
+      - { view: pins, title: "Pins", icon: pins }
+  code:
+    members: 37584
+    topic: ":thread: Receive help with your code! Please thread. This channel is not for sharing your project or advertising. Read the guidelines before you post!"
+  hardware:
+    members: 22270
+    topic: ":thread: A place to discuss hardware!"
+    tabs:
+      - { view: files, title: "Files & links", icon: files }
+      - { view: pins, title: "Pins", icon: pins }
+  scrapbook:
+    members: 28228
+    topic: ":camera: :computer: Pick a subject and learn about it every day! Share updates here and get a custom, beautiful site generated at https://scrapbook.hackclub.com! Not working? React to your post with :scrappy-retry:"
+  happenings:
+    members: 62865
+    topic: ":fallen_leaf: Discover what’s happening _right now_ in Hack Club and the Slack! :hackclub:"
+  neighbourhood:
+    members: 25595
+    topic: "[HOVER FOR MORE INFO] :house: :sparkling_heart:  Welcome, friends! Feel free to introduce your public Slack channels here. Check :pushpin: pins for personal channels, and the canvas (click :slack_canvas: to the right) for some topic-based channels!"
+  library:
+    members: 58978
+    topic: "(please do not speak here!! <3) :hackclub: Explore new channels and cool places in Hack Club. Discuss in #library-dev :smile:"
+  ysws:
+    members: 20115
+    topic: ":thread: ~ ysws.hackclub.com  #ysws-bulletin ,  #ask-the-ysws-orgs Please talk to your publisher if you need sending access."

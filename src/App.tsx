@@ -10,6 +10,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Folder,
+  EllipsisVertical,
   CircleHelp,
   Clock3,
   Code,
@@ -43,7 +45,15 @@ import {
   UserRound,
   Video,
   X,
-} from 'lucide-react'
+  Directories,
+  Drafts,
+  Later,
+  RailDMs,
+  RailFiles,
+  SidebarThreads,
+} from './SlackIcons'
+// The Hack Club guide overlay keeps its own icons; the Slack UI uses Slack's.
+import { Check as GuideCheck, ChevronDown as GuideChevronDown, ChevronRight as GuideChevronRight } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import NumberFlow from '@number-flow/react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
@@ -78,7 +88,25 @@ type Message = {
 }
 
 type OverlayRect = { left: number; top: number; width: number; height: number }
-type ChannelView = 'messages' | 'guide' | 'discover' | 'whats-on' | 'support' | 'faq' | 'files' | 'pins'
+type ChannelView = 'messages' | 'guide' | 'discover' | 'whats-on' | 'support' | 'faq' | 'files' | 'pins' | (string & {})
+type ChannelTabItem = { view: ChannelView; label: string; icon?: 'messages' | 'files' | 'pins' | 'folder' | 'canvas'; emoji?: string }
+
+// Standard emoji used in channel topics, by Slack's short name.
+const standardEmoji: Record<string, string> = {
+  thread: '🧵', camera: '📷', computer: '💻', house: '🏠', sparkling_heart: '💖', pushpin: '📌', fallen_leaf: '🍂', smile: '😄',
+}
+
+// Slack text with :emoji: drawn as images (custom) or characters (standard) and
+// #channel references in link colour, the way the channel header draws a topic.
+function SlackText({ text, emoji }: { text: string; emoji?: Record<string, string> }) {
+  return <>{text.split(/(:[a-z0-9_+-]+:|#[a-z0-9_-]+)/g).map((part, index) => {
+    if (part.startsWith('#') && part.length > 1) return <span className="channel-ref" key={index}>{part}</span>
+    const name = /^:([a-z0-9_+-]+):$/.exec(part)?.[1]
+    if (!name) return part
+    if (emoji?.[name]) return <img className="slack-emoji" key={index} src={emoji[name]} alt={part} title={part} />
+    return standardEmoji[name] ? <span className="slack-emoji-char" key={index} title={part}>{standardEmoji[name]}</span> : part
+  })}</>
+}
 type WorkspaceMember = SimulatedPerson
 type SearchSuggestion = { type: 'channel'; name: string } | { type: 'member'; member: WorkspaceMember }
 
@@ -1272,8 +1300,11 @@ function App() {
     goNext()
   }, [activeLesson, finished, goNext, introComplete, pendingAdvance])
 
+  const details = !directMessage && !standalone ? config?.channel_details?.[channel] : undefined
+  const channelTopic = details?.topic ?? null
   const channelPurpose = useMemo(() => {
     if (directMessage) return `A private conversation with ${directMessage}.`
+    if (details) return details.purpose ?? details.topic ?? ''
     if (standalone) return channel === config?.completion.entry_channel ? config.program.tagline : ''
     if (channel === 'lounge') return '🏳️‍🌈 Hang out & chat here! Also see: #community, #confessions, #furry, #lgbtq, #politics'
     if (config && channel === config.completion.entry_channel) return config.program.tagline
@@ -1287,11 +1318,12 @@ function App() {
     if (channel === 'code') return 'Discuss and get help with anything coding related! (No, your math homework doesn\'t count. Maybe it should actually...)'
     if (channel === 'hardware') return 'The hardware haven, get help with your hardware projects!'
     return 'Your friendly launchpad into the Hack Club community.'
-  }, [channel, config, directMessage, standalone])
+  }, [channel, config, details, directMessage, standalone])
 
-  const channelTabs: { view: ChannelView; label: string; icon?: 'messages' | 'files' | 'pins' }[] = useMemo(() => {
-    const tabs: { view: ChannelView; label: string; icon?: 'messages' | 'files' | 'pins' }[] = [{ view: 'messages', label: 'Messages', icon: 'messages' }]
+  const channelTabs: ChannelTabItem[] = useMemo(() => {
+    const tabs: ChannelTabItem[] = [{ view: 'messages', label: 'Messages', icon: 'messages' }]
     if (standalone) return tabs
+    if (details?.tabs) return [...tabs, ...details.tabs.map((tab) => ({ view: tab.view, label: tab.title, icon: tab.icon ?? 'canvas', emoji: tab.emoji }))]
     if (channel === 'lounge') {
       return [...tabs,
       { view: 'guide', label: 'Intro to Hack Club!' },
@@ -1314,12 +1346,12 @@ function App() {
     if (channel === 'identity-help') return [...tabs, { view: 'faq', label: 'Identity FAQ' }, { view: 'pins', label: 'Pins', icon: 'pins' }]
     if (channel === config?.support?.channel) return [...tabs, { view: 'faq', label: config.support.faq_title }, { view: 'pins', label: 'Pins', icon: 'pins' }]
     return [...tabs, { view: 'files', label: 'Files & links', icon: 'files' }, { view: 'pins', label: 'Pins', icon: 'pins' }]
-  }, [channel, config, standalone])
+  }, [channel, config, details, standalone])
 
   if (!config) return <main className="boot-overlay"><BootScreen standalone={standalone} /></main>
 
   const workspaceIcon = standalone ? assetUrl(config.program.logo) : 'https://avatars.slack-edge.com/2026-09-05/11996709803553_51617fa11c671209cbf0_88.png'
-  const memberCount = standalone ? searchMembers.length + 1 : '82,896'
+  const memberCount = standalone ? searchMembers.length + 1 : (details?.members ?? 82896).toLocaleString('en-US')
 
   const guideCard = <motion.aside
     className={`coach coach-${activeLesson} ${reportPhase ? `coach-report-${reportPhase}` : ''} ${introComplete ? 'coach-active' : 'coach-intro'}`}
@@ -1345,10 +1377,10 @@ function App() {
       <p className="lesson-body">{activeCopy!.body}</p>
       {!isActiveComplete && <div className="task-box"><div><small>YOUR TASK</small><strong>{activeCopy!.task}</strong></div></div>}
       {reportPhase && !isActiveComplete && <a className="conduct-link" href="https://hackclub.com/conduct/" target="_blank" rel="noreferrer">Read the Hack Club Code of Conduct ↗</a>}
-      {isActiveComplete && <div className="success-box"><Check /><div><strong>Mission complete!</strong></div></div>}
+      {isActiveComplete && <div className="success-box"><GuideCheck /><div><strong>Mission complete!</strong></div></div>}
     </div>}
     {!introComplete && <div className="guide-actions">
-      <button className="next-button" onClick={startOnboarding}>Let’s get started <ChevronRight size={16} /></button>
+      <button className="next-button" onClick={startOnboarding}>Let’s get started <GuideChevronRight size={16} /></button>
     </div>}
   </motion.aside>
 
@@ -1376,9 +1408,9 @@ function App() {
         <nav className="nav-rail" aria-label="Slack navigation">
           <button className="workspace-switcher" aria-label={`${workspaceName} workspace`}><img src={workspaceIcon} alt="" /></button>
           <button className={directMessage ? '' : 'active'}><House /><span>Home</span></button>
-          <button className={directMessage ? 'active' : ''} onClick={() => setSidebarOpen(true)}><MessagesSquare /><span>DMs</span></button>
+          <button className={directMessage ? 'active' : ''} onClick={() => setSidebarOpen(true)}><RailDMs /><span>DMs</span></button>
           <button><Bell /><span>Activity</span><i>12</i></button>
-          <button><FileText /><span>Files</span></button>
+          <button><RailFiles /><span>Files</span></button>
           <button><MoreHorizontal /><span>More</span></button>
           <div className="rail-spacer" />
           <button className="rail-utility" aria-label="Add workspace"><Plus /></button>
@@ -1397,7 +1429,7 @@ function App() {
             <div className="mobile-home-tiles" aria-label="Workspace shortcuts">
               <button><MessageCircle /><span><strong>Catch up</strong><small>3 more</small></span></button>
               <button><MessagesSquare /><span><strong>Threads</strong><small>2 new</small></span></button>
-              <button><Clock3 /><span><strong>Later</strong><small>2 items</small></span></button>
+              <button><Later /><span><strong>Later</strong><small>2 items</small></span></button>
             </div>
           </header>
           <div className="mobile-home-list">
@@ -1432,10 +1464,10 @@ function App() {
         <aside id="workspace-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label={`${workspaceName} channels`}>
           <div className="workspace-title"><div><strong>{workspaceName} <ChevronDown size={14} /></strong></div><button className="workspace-settings" aria-label="Workspace settings"><Settings /></button><button className="compose-new" aria-label="New message"><SquarePen /></button><button className="close-sidebar" aria-label="Close channel list" onClick={() => setSidebarOpen(false)}><X /></button></div>
           <button className="sidebar-search"><ListFilter size={15} /> <span>Find a conversation…</span></button>
-          <button className="sidebar-item"><MessageCircle size={16} /> Threads</button>
+          <button className="sidebar-item"><SidebarThreads size={16} /> Threads</button>
           <button className="sidebar-item"><Headphones size={16} /> Huddles</button>
-          <button className="sidebar-item"><Send size={16} /> Drafts &amp; sent</button>
-          <button className="sidebar-item"><UserRound size={16} /> Directories</button>
+          <button className="sidebar-item"><Drafts size={16} /> Drafts &amp; sent</button>
+          <button className="sidebar-item"><Directories size={16} /> Directories</button>
           <button className="sidebar-item"><CheckCircle2 size={16} /> 2 tasks left</button>
           <div className="sidebar-divider" />
           <button className="sidebar-item"><Star size={16} /> Starred</button>
@@ -1464,7 +1496,7 @@ function App() {
         <section className={`conversation ${directMessage ? 'direct-conversation' : ''} ${reportPhase === 'find' && directMessage === spamSender || reportPhase === 'submit' ? 'reading-report-dm' : ''}`}>
           <header className="channel-header">
             <button className="mobile-channel-back" aria-label="Open channel list" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)}><ChevronLeft /></button>
-            <div className="channel-heading">{!directMessage && <button aria-label="Star channel"><Star size={17} /></button>}<h2>{directMessage ? <UserRound size={21} /> : <Hash size={21} />} <span>{directMessage ?? channel}</span></h2><span className="mobile-channel-meta">{directMessage ? 'Direct message' : `${memberCount} members`}</span><p>{channelPurpose}</p></div>
+            <div className="channel-heading">{!directMessage && <button aria-label="Star channel"><Star size={17} /></button>}<h2>{directMessage ? <UserRound size={21} /> : <Hash size={21} />} <span>{directMessage ?? channel}</span></h2><span className="mobile-channel-meta">{directMessage ? 'Direct message' : `${memberCount} members`}</span><p>{directMessage ? channelPurpose : <SlackText text={channelTopic ?? channelPurpose} emoji={config.emoji} />}</p></div>
             <div className="header-actions">
               {!directMessage && <button className="channel-member-count" aria-label={`${memberCount} members`}><UserRound size={17} /><span>{memberCount}</span></button>}
               <button
@@ -1491,6 +1523,8 @@ function App() {
               {tab.icon === 'messages' && <MessageCircle size={15} />}
               {tab.icon === 'files' && <FileText size={15} />}
               {tab.icon === 'pins' && <Star size={15} />}
+              {tab.emoji ? (config.emoji?.[tab.emoji] ? <img className="tab-emoji" src={config.emoji[tab.emoji]} alt="" /> : <span className="tab-emoji">{standardEmoji[tab.emoji]}</span>)
+                : tab.icon === 'canvas' ? <FileText size={15} /> : tab.icon === 'folder' ? <Folder size={15} /> : null}
               {tab.label}
             </button>)}
             <button className="add-tab" aria-label="Add tab"><Plus size={17} /></button>
@@ -1540,6 +1574,7 @@ function App() {
               <div className="canvas-heading"><h1>Files & links</h1></div>
               <div className="file-list">{messages.filter((message) => message.attachment).map((message) => <article key={message.id}><FileText /><div><strong>{message.attachment!.title}</strong></div></article>)}</div>
             </>}
+            {!['guide', 'discover', 'whats-on', 'support', 'faq', 'files', 'pins'].includes(channelView) && <div className="canvas-heading"><h1>{channelTabs.find((tab) => tab.view === channelView)?.label}</h1></div>}
             {channelView === 'pins' && <>
               <div className="canvas-heading"><h1>Pins</h1></div>
               <div className="pin-list">{messages.filter((message) => message.pinned).map((message) => <article key={message.id}><Star /><div><strong>{message.author}</strong><p>{message.body}</p></div></article>)}</div>
@@ -1547,7 +1582,7 @@ function App() {
           </div>}
 
           {(directMessage || channelView === 'messages') && <div className="messages" ref={messageListRef} aria-live="polite">
-            {(!introComplete || directMessage) && <div className="channel-intro"><div>{directMessage ? <UserRound /> : <Hash />}</div><h1>{directMessage ? directMessage : `Welcome to #${channel}!`}</h1><p>{channelPurpose}</p></div>}
+            {(!introComplete || directMessage) && <div className="channel-intro"><div>{directMessage ? <UserRound /> : <Hash />}</div><h1>{directMessage ? directMessage : `Welcome to #${channel}!`}</h1><p>{directMessage ? channelPurpose : <SlackText text={channelPurpose} emoji={config.emoji} />}</p></div>}
             {introComplete && !directMessage && <div className="history-status"><span>Today <ChevronDown /></span><p>Loading history…</p></div>}
             {visibleMessages.map((message) => (
               <article className={`message ${message.ephemeral ? 'ephemeral-message' : ''}`} key={message.id}>
@@ -1563,7 +1598,7 @@ function App() {
                     {message.extraReactions?.map((reaction) => <button key={reaction.emoji}><span>{reaction.emoji}</span> {reaction.count}</button>)}
                     <button className="reaction-add" aria-label="Add a reaction" onClick={() => addReaction(message.id)}><SmilePlus /></button>
                     <button className={`reply-bar ${targetLesson === 'threads' && !threadOpen ? 'target-action' : ''}`} onClick={() => { setThreadMessageId(message.id); setThreadOpen(true) }}>
-                      <ReplyFacepile /><strong>{message.replies} replies</strong><span>View thread</span>
+                      <ReplyFacepile /><strong>{message.replies} replies</strong><span>View thread</span><ChevronRight className="reply-bar-caret" aria-hidden="true" />
                     </button>
                   </div>}
                   {directMessage && (message.checkmark || message.replies) && <div className="message-tools reaction-row">
@@ -1573,7 +1608,7 @@ function App() {
                       <span className="reply-facepile" aria-hidden="true"><span style={{ background: report?.moderator.color }}>{report?.moderator.avatar
                         ? <img src={assetUrl(report.moderator.avatar)} alt="" onError={hideBrokenImage} />
                         : report?.moderator.name[0]}</span></span>
-                      <strong>{message.replies} {message.replies === 1 ? 'reply' : 'replies'}</strong><span>View thread</span>
+                      <strong>{message.replies} {message.replies === 1 ? 'reply' : 'replies'}</strong><span>View thread</span><ChevronRight className="reply-bar-caret" aria-hidden="true" />
                     </button>}
                   </div>}
                   {!directMessage && message.id !== 2 && (message.reactions || message.replies) && <div className="message-tools reaction-row">
@@ -1581,7 +1616,7 @@ function App() {
                     {message.extraReactions?.map((reaction) => <button key={reaction.emoji}><span>{reaction.emoji}</span> {reaction.count}</button>)}
                     {message.reactions && <button className="reaction-add" aria-label={`Add a ${message.reactionEmoji ?? '✨'} reaction`} onClick={() => addReaction(message.id)}><SmilePlus /></button>}
                     {message.replies && <button className="reply-bar" onClick={() => { setThreadMessageId(message.id); setThreadOpen(true) }}>
-                      <ReplyFacepile /><strong>{message.replies} {message.replies === 1 ? 'reply' : 'replies'}</strong><span>View thread</span>
+                      <ReplyFacepile /><strong>{message.replies} {message.replies === 1 ? 'reply' : 'replies'}</strong><span>View thread</span><ChevronRight className="reply-bar-caret" aria-hidden="true" />
                     </button>}
                   </div>}
                 </div>
@@ -1617,6 +1652,74 @@ function App() {
             <div className="simulation-note"><ShieldCheck size={13} /> Practice mode · messages stay on this device</div>
           </form>}
           {!directMessage && channelView === 'messages' && isReadOnlyChannel(config, channel) && <div className="read-only-notice"><ShieldCheck /><div><strong>Only certain people can post in this channel</strong></div></div>}
+          {threadOpen && threadMessage && <aside className="thread-panel">
+            <header><div><strong>Thread</strong></div><div className="thread-header-controls"><button type="button" aria-label="More actions"><EllipsisVertical /></button><button aria-label="Close thread" onClick={() => setThreadOpen(false)}><X /></button></div></header>
+            <div className="thread-messages" ref={threadListRef}>
+              <article className="message"><Avatar message={threadMessage} /><div className="message-content"><div className="message-meta"><strong>{threadMessage.author}</strong>{threadMessage.bot && <span className="bot-label">APP</span>}<time>{threadMessage.time}</time></div><p>{threadMessage.body}</p>{threadMessage.forwarded && <blockquote className="forwarded-message"><strong>{threadMessage.forwarded.author}</strong><time>{threadMessage.forwarded.time}</time><p>{renderMessageBody(threadMessage.forwarded.body)}</p></blockquote>}</div></article>
+              <div className="reply-count">{threadMessage.replies ?? 0} {(threadMessage.replies ?? 0) === 1 ? 'reply' : 'replies'}<span /></div>
+              {report && directMessage === moderatorName && threadMessage.id === reportMessageId && reportStatus !== 'none' ? <>
+                <article className="message compact shroud-prompt">
+                  <div className="avatar small-avatar" style={{ background: report.moderator.color }}>{report.moderator.name[0]}{report.moderator.avatar && <img src={assetUrl(report.moderator.avatar)} alt="" onError={hideBrokenImage} />}</div>
+                  <div className="message-content">
+                    <div className="message-meta"><strong>{report.moderator.name}</strong><span className="bot-label">APP</span><time>now</time></div>
+                    {reportStatus === 'pending' ? <>
+                      <p>{report.moderator.prompt.intro}</p>
+                      <label className="shroud-checkbox">
+                        <input type="checkbox" checked={reportWithUsername} onChange={(event) => setReportWithUsername(event.target.checked)} />
+                        <span><strong>{report.moderator.prompt.anonymousOption}</strong><small>{report.moderator.prompt.anonymousOptionHint}</small></span>
+                      </label>
+                      <div className="shroud-actions">
+                        <button type="button" className={`block-button primary ${reportPhase === 'submit' ? 'target-action' : ''}`} onClick={submitReport}>{report.moderator.prompt.submit}</button>
+                        <button type="button" className="block-button danger" onClick={cancelReport}>{report.moderator.prompt.cancel}</button>
+                      </div>
+                    </> : <p>{reportStatus === 'cancelled'
+                      ? report.moderator.prompt.cancelled
+                      : reportWithUsername ? report.moderator.prompt.submitted : report.moderator.prompt.submittedAnonymously}</p>}
+                  </div>
+                </article>
+              </> : config.support && channel === config.support.channel ? <>
+                <article className="message compact support-bot-reply"><div className="avatar support-bot-avatar">{config.support.bot_name[0]}</div><div className="message-content"><div className="message-meta"><strong>{config.support.bot_name}</strong><span className="bot-label">APP</span><time>just now</time></div><p>{config.support.acknowledgement.replaceAll('{{author}}', threadMessage.author).replaceAll('{{program}}', config.program.name)}</p><button className="thread-faq-link" onClick={() => { setThreadOpen(false); setChannelView('faq') }}><FileText /> {config.support.faq_title}</button><div className="support-ticket-row"><button disabled={resolvedThreads.includes(threadMessage.id)} onClick={() => setResolvedThreads((current) => [...current, threadMessage.id])}>{resolvedThreads.includes(threadMessage.id) ? <><Check /> Resolved</> : 'Mark as resolved'}</button></div></div></article>
+              </> : <>
+                <article className="message compact"><div className="avatar small-avatar">L</div><div className="message-content"><div className="message-meta"><strong>Leo</strong><time>9:45 AM</time></div><p>This is lovely! Maybe each star could play one note?</p></div></article>
+                <article className="message compact"><div className="avatar small-avatar orange">A</div><div className="message-content"><div className="message-meta"><strong>Aria</strong><time>9:46 AM</time></div><p>Yes! I can help test it on mobile too.</p></div></article>
+              </>}
+              {(threadReplies[threadKey] ?? []).map((reply) => <article className="message compact" key={reply.id}><Avatar message={reply} /><div className="message-content"><div className="message-meta"><strong>{reply.author}</strong><time>{reply.time}</time></div><p>{renderMessageBody(reply.body)}</p></div></article>)}
+            </div>
+            <form className={`thread-composer ${targetLesson === 'threads' && threadOpen ? 'target-composer' : ''}`} onSubmit={sendThreadReply}>
+              <div className="format-bar" role="toolbar" aria-label="Formatting">
+                <button type="button" aria-label="Bold"><strong>B</strong></button>
+                <button type="button" aria-label="Italic"><em>I</em></button>
+                <button type="button" aria-label="Underline"><span className="underline">U</span></button>
+                <button type="button" aria-label="Strikethrough"><span className="strike">S</span></button>
+                <i />
+                <button type="button" aria-label="Link"><Link /></button>
+                <button type="button" aria-label="Ordered list"><ListOrdered /></button>
+                <button type="button" aria-label="Bulleted list"><List /></button>
+                <i />
+                <button type="button" aria-label="Code"><Code /></button>
+                <button type="button" aria-label="Code block"><SquareCode /></button>
+                <span />
+              </div>
+              <div className="compose-row"><input value={threadDraft} onChange={(event) => setThreadDraft(event.target.value)} placeholder="Reply to thread…" aria-label={`Reply to ${threadMessage.author}`} autoFocus /></div>
+              {!directMessage && <label className="also-send">
+                <input type="checkbox" checked={alsoSendToChannel} onChange={(event) => setAlsoSendToChannel(event.target.checked)} />
+                <span>Also send to <strong>#{channel}</strong></span>
+              </label>}
+              <div className="composer-actions" role="toolbar" aria-label="Composer actions">
+                <div>
+                  <button type="button" aria-label="Add attachment"><Plus /></button>
+                  <button type="button" aria-label="Formatting"><strong>Aa</strong></button>
+                  <button type="button" aria-label="Add emoji"><SmilePlus /></button>
+                  <button type="button" aria-label="Mention someone"><AtSign /></button>
+                  <button type="button" aria-label="More reply actions"><MoreHorizontal /></button>
+                </div>
+                <div className="send-actions">
+                  <button className="send-button" disabled={!threadDraft.trim()} aria-label="Send reply"><Send size={17} /></button>
+                  <button type="button" className="send-options" disabled={!threadDraft.trim()} aria-label="Schedule reply for later"><ChevronDown /></button>
+                </div>
+              </div>
+            </form>
+          </aside>}
         </section>
 
         {huddleConversation && <Huddle conversation={huddleConversation} onCancel={() => setHuddleConversation(null)} onJoin={() => { completeLesson('huddles'); setHuddleConversation(null) }} />}
@@ -1632,14 +1735,14 @@ function App() {
               animate={{ left: spotlight.left, top: spotlight.top, width: spotlight.width, height: spotlight.height }}
               transition={spotlightSpring}
             />
-            {!spotlightInPanel && !(reportPhase === 'submit' && threadOpen) && spotlight.top > 82 && <motion.div
+            {!spotlightInPanel && !(reportPhase === 'submit' && threadOpen) && !(activeLesson === 'threads' && threadOpen) && spotlight.top > 82 && <motion.div
               className="guide-arrow"
               initial={false}
               animate={{ left: spotlight.left + spotlight.width / 2 - 18, top: spotlight.top - 74 }}
               transition={spotlightSpring}
               aria-hidden="true"
             >
-              {[0, 1, 2].map((item) => <ChevronDown key={item} />)}
+              {[0, 1, 2].map((item) => <GuideChevronDown key={item} />)}
             </motion.div>}
           </>}
 
@@ -1653,74 +1756,6 @@ function App() {
           </motion.div>
         </>}
 
-        {threadOpen && threadMessage && <aside className="thread-panel">
-          <header><div><strong>Thread</strong><span>{directMessage ?? `#${channel}`}</span></div><button aria-label="Close thread" onClick={() => setThreadOpen(false)}><X /></button></header>
-          <div className="thread-messages" ref={threadListRef}>
-            <article className="message"><Avatar message={threadMessage} /><div className="message-content"><div className="message-meta"><strong>{threadMessage.author}</strong>{threadMessage.bot && <span className="bot-label">APP</span>}<time>{threadMessage.time}</time></div><p>{threadMessage.body}</p>{threadMessage.forwarded && <blockquote className="forwarded-message"><strong>{threadMessage.forwarded.author}</strong><time>{threadMessage.forwarded.time}</time><p>{renderMessageBody(threadMessage.forwarded.body)}</p></blockquote>}</div></article>
-            <div className="reply-count">{threadMessage.replies ?? 0} {(threadMessage.replies ?? 0) === 1 ? 'reply' : 'replies'}<span /></div>
-            {report && directMessage === moderatorName && threadMessage.id === reportMessageId && reportStatus !== 'none' ? <>
-              <article className="message compact shroud-prompt">
-                <div className="avatar small-avatar" style={{ background: report.moderator.color }}>{report.moderator.name[0]}{report.moderator.avatar && <img src={assetUrl(report.moderator.avatar)} alt="" onError={hideBrokenImage} />}</div>
-                <div className="message-content">
-                  <div className="message-meta"><strong>{report.moderator.name}</strong><span className="bot-label">APP</span><time>now</time></div>
-                  {reportStatus === 'pending' ? <>
-                    <p>{report.moderator.prompt.intro}</p>
-                    <label className="shroud-checkbox">
-                      <input type="checkbox" checked={reportWithUsername} onChange={(event) => setReportWithUsername(event.target.checked)} />
-                      <span><strong>{report.moderator.prompt.anonymousOption}</strong><small>{report.moderator.prompt.anonymousOptionHint}</small></span>
-                    </label>
-                    <div className="shroud-actions">
-                      <button type="button" className={`block-button primary ${reportPhase === 'submit' ? 'target-action' : ''}`} onClick={submitReport}>{report.moderator.prompt.submit}</button>
-                      <button type="button" className="block-button danger" onClick={cancelReport}>{report.moderator.prompt.cancel}</button>
-                    </div>
-                  </> : <p>{reportStatus === 'cancelled'
-                    ? report.moderator.prompt.cancelled
-                    : reportWithUsername ? report.moderator.prompt.submitted : report.moderator.prompt.submittedAnonymously}</p>}
-                </div>
-              </article>
-            </> : config.support && channel === config.support.channel ? <>
-              <article className="message compact support-bot-reply"><div className="avatar support-bot-avatar">{config.support.bot_name[0]}</div><div className="message-content"><div className="message-meta"><strong>{config.support.bot_name}</strong><span className="bot-label">APP</span><time>just now</time></div><p>{config.support.acknowledgement.replaceAll('{{author}}', threadMessage.author).replaceAll('{{program}}', config.program.name)}</p><button className="thread-faq-link" onClick={() => { setThreadOpen(false); setChannelView('faq') }}><FileText /> {config.support.faq_title}</button><div className="support-ticket-row"><button disabled={resolvedThreads.includes(threadMessage.id)} onClick={() => setResolvedThreads((current) => [...current, threadMessage.id])}>{resolvedThreads.includes(threadMessage.id) ? <><Check /> Resolved</> : 'Mark as resolved'}</button></div></div></article>
-            </> : <>
-              <article className="message compact"><div className="avatar small-avatar">L</div><div className="message-content"><div className="message-meta"><strong>Leo</strong><time>9:45 AM</time></div><p>This is lovely! Maybe each star could play one note?</p></div></article>
-              <article className="message compact"><div className="avatar small-avatar orange">A</div><div className="message-content"><div className="message-meta"><strong>Aria</strong><time>9:46 AM</time></div><p>Yes! I can help test it on mobile too.</p></div></article>
-            </>}
-            {(threadReplies[threadKey] ?? []).map((reply) => <article className="message compact" key={reply.id}><Avatar message={reply} /><div className="message-content"><div className="message-meta"><strong>{reply.author}</strong><time>{reply.time}</time></div><p>{renderMessageBody(reply.body)}</p></div></article>)}
-          </div>
-          <form className={`thread-composer ${targetLesson === 'threads' && threadOpen ? 'target-composer' : ''}`} onSubmit={sendThreadReply}>
-            <div className="format-bar" role="toolbar" aria-label="Formatting">
-              <button type="button" aria-label="Bold"><strong>B</strong></button>
-              <button type="button" aria-label="Italic"><em>I</em></button>
-              <button type="button" aria-label="Underline"><span className="underline">U</span></button>
-              <button type="button" aria-label="Strikethrough"><span className="strike">S</span></button>
-              <i />
-              <button type="button" aria-label="Link"><Link /></button>
-              <button type="button" aria-label="Ordered list"><ListOrdered /></button>
-              <button type="button" aria-label="Bulleted list"><List /></button>
-              <i />
-              <button type="button" aria-label="Code"><Code /></button>
-              <button type="button" aria-label="Code block"><SquareCode /></button>
-              <span />
-            </div>
-            <div className="compose-row"><input value={threadDraft} onChange={(event) => setThreadDraft(event.target.value)} placeholder={`Reply to ${threadMessage.author}…`} aria-label={`Reply to ${threadMessage.author}`} autoFocus /></div>
-            {!directMessage && <label className="also-send">
-              <input type="checkbox" checked={alsoSendToChannel} onChange={(event) => setAlsoSendToChannel(event.target.checked)} />
-              <span>Also send to #{channel}</span>
-            </label>}
-            <div className="composer-actions" role="toolbar" aria-label="Composer actions">
-              <div>
-                <button type="button" aria-label="Add attachment"><Plus /></button>
-                <button type="button" aria-label="Formatting"><strong>Aa</strong></button>
-                <button type="button" aria-label="Add emoji"><SmilePlus /></button>
-                <button type="button" aria-label="Mention someone"><AtSign /></button>
-                <button type="button" aria-label="More reply actions"><MoreHorizontal /></button>
-              </div>
-              <div className="send-actions">
-                <button className="send-button" disabled={!threadDraft.trim()} aria-label="Send reply"><Send size={17} /></button>
-                <button type="button" className="send-options" disabled={!threadDraft.trim()} aria-label="Schedule reply for later"><ChevronDown /></button>
-              </div>
-            </div>
-          </form>
-        </aside>}
 
         {searchOpen && <div className="modal-backdrop" onMouseDown={() => setSearchOpen(false)}><section ref={searchDialogRef} className="search-modal" role="dialog" aria-modal="true" aria-label="Search messages, people, and channels" onKeyDown={handleSearchDialogKeyDown} onMouseDown={(event) => event.stopPropagation()}>
           <form onSubmit={runSearch}><Search /><input value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearched(false); setSearchActiveIndex(-1) }} onKeyDown={handleSearchKeyDown} placeholder="Search messages, people, and channels" aria-label="Search messages, people, and channels" aria-autocomplete="list" aria-controls={searchQuery.trim() ? 'search-suggestions' : undefined} aria-expanded={Boolean(searchQuery.trim())} /><button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)}><X /></button></form>
@@ -1747,12 +1782,12 @@ function App() {
         </section></div>}
 
         {allComplete && <div className="modal-backdrop completion-backdrop"><section className="completion-modal">
-          <div className="completion-mark"><Check size={30} /></div>
+          <div className="completion-mark"><GuideCheck size={30} /></div>
           <p className="completion-step">Step {lessons.length + 1} of {lessons.length + 1} · Complete</p>
           <h1>Congrats!<br /><span>You’ve learned Slack.</span></h1>
           {standalone ? <p role="status">You're done — you can close this tab.</p> : <>
             <p>{returnsToFlow ? 'You’re all set. We’re sending you back to continue where you left off.' : `You’re all set. Continue to ${config.program.name} to join the community.`}</p>
-            <a href={completionUrl} onClick={() => onboardingTracker?.handoff(returnsToFlow ? 'return' : 'auth', 'click')}>{returnsToFlow ? 'Return to your flow' : `Continue to ${config.program.name}`} <ChevronRight size={19} /></a>
+            <a href={completionUrl} onClick={() => onboardingTracker?.handoff(returnsToFlow ? 'return' : 'auth', 'click')}>{returnsToFlow ? 'Return to your flow' : `Continue to ${config.program.name}`} <GuideChevronRight size={19} /></a>
             <small>Redirecting automatically…</small>
           </>}
         </section></div>}

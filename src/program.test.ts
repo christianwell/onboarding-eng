@@ -152,4 +152,12 @@ describe('program configuration', () => {
       support: { channel: 'stardance-help', discussion_channel: 'stardance' },
     })).toThrow('human-written')
   })
+
+  it('checks channel details and custom emoji', () => {
+    const base = structuredClone(config)
+    expect(validateProgram({ ...structuredClone(base), channel_details: { stardance: { members: 1200, topic: 'Hi :wave:', tabs: [{ view: 'faq', title: 'FAQ' }] } } }).channel_details?.stardance.members).toBe(1200)
+    expect(() => validateProgram({ ...structuredClone(base), channel_details: { stardance: { members: 1.5 } } })).toThrow('whole numbers')
+    expect(() => validateProgram({ ...structuredClone(base), channel_details: { stardance: { tabs: [{ view: 'faq' }] } } })).toThrow('view and a title')
+    expect(() => validateProgram({ ...structuredClone(base), emoji: { wave: 'javascript:alert(1)' } })).toThrow('Custom emoji')
+  })
 })

@@ -1,5 +1,5 @@
 import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react'
-import { ChevronDown, X } from 'lucide-react'
+import { ChevronDown, X } from './SlackIcons'
 import { SimulatedPerson } from './program'
 
 export default function ForwardMessage({ message, recipient, onCancel, onForward, children }: {
