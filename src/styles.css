@@ -1656,6 +1656,36 @@ button { color: inherit; }
   .guide-actions { margin-top: 10px; }
 }
 
+/* Portrait phones only. Landscape phones keep the rules above unchanged. */
+@media (max-width: 620px) and (orientation: portrait) {
+  .sidebar-open .mobile-home-list { padding-bottom: calc(var(--sidebar-guide-clearance, min(230px, 54dvh)) + 24px); }
+  .sidebar-open .mobile-compose { bottom: calc(66px + env(safe-area-inset-bottom) + var(--sidebar-guide-clearance, 0px) + 12px); }
+  /* Lets the last replies scroll above the guide card that sits over the reply box. */
+  .thread-panel .thread-messages::after { content: ''; display: block; height: var(--thread-guide-clearance, 0px); }
+  /* The welcome card has no target to avoid, so it may use the full screen height
+     and keep its "Let's get started" button inside the card on short phones. */
+  .coach.coach-intro { max-height: calc(100dvh - 24px); }
+  .sidebar-open .coach-active { max-height: min(300px, 54dvh); }
+}
+
+/* Taller portrait phones show the full lesson explanation. Shorter ones keep the
+   original behavior, so the task always fits inside the card. */
+@media (max-width: 620px) and (orientation: portrait) and (min-height: 561px) {
+  .sidebar-open .coach-active .lesson-body,
+  .coach-active .lesson-body { display: block; overflow: visible; }
+  .coach-active .lesson-card details { display: block; }
+}
+
+/* Short portrait phones (under about 520px tall). On the channels step the channel
+   list needs the room the header tiles and the card's heading take, so both step
+   aside while the task stays on screen. */
+@media (max-width: 620px) and (orientation: portrait) and (max-height: 520px) {
+  .sidebar-open .mobile-home-tiles { display: none; }
+  .sidebar-open .coach-channels .coach-brand,
+  .sidebar-open .coach-channels .progress-track,
+  .sidebar-open .coach-channels h2 { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
